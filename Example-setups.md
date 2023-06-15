@@ -477,3 +477,112 @@ The HttpApi is output per result in the result set 'Orders'. In the first body p
     </HttpApis>
 </Configuration>
 ```
+
+# Import file and save data to database
+## Single file
+A configuration that imports products from a file every night and writes them to the database if the import was successful.
+
+```
+<Configuration>
+    <ServiceName>Importeer producten</ServiceName>
+    <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
+    
+    <LogSettings>
+        <LogRunBody>false</LogRunBody>
+    </LogSettings>
+    
+    <RunSchemes>
+        <RunScheme>
+            <Type>Daily</Type>
+            <TimeId>1</TimeId>
+            <Delay>00:00:00</Delay>
+        </RunScheme>
+    </RunSchemes>
+    
+    <ImportFiles>
+        <ImportFile>
+            <TimeId>1</TimeId>
+            <Order>1</Order>
+            <ResultSetName>Products</ResultSetName>
+            <FilePath>C:\Temp\Import\Products.csv</FilePath>
+        </ImportFile>
+    </ImportFiles>
+    
+    <Queries>
+        <Query>
+            <TimeId>1</TimeId>
+            <Order>2</Order>
+            <UseResultSet>Products.Results</UseResultSet>
+            <OnlyWithSuccessState>Products,True</OnlyWithSuccessState>
+            <Query>
+                <![CDATA[
+                    INSERT IGNORE INTO products (id, name, description, price)
+                    VALUES ([{Id}], [{Name}], [{Description}], [{Price}]))
+                ]]>
+            </Query>
+        </Query>
+    </Queries>
+</Configuration>
+```
+
+## Multiple files
+A configuration that imports multiple files each night and writes each file to the database if the first import was successful.
+
+```
+<Configuration>
+    <ServiceName>Importeer producten</ServiceName>
+    <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
+    
+    <LogSettings>
+        <LogRunBody>false</LogRunBody>
+    </LogSettings>
+    
+    <RunSchemes>
+        <RunScheme>
+            <Type>Daily</Type>
+            <TimeId>1</TimeId>
+            <Delay>00:00:00</Delay>
+        </RunScheme>
+    </RunSchemes>
+    
+    <ImportFiles>
+        <ImportFile>
+        	<TimeId>1</TimeId>
+            <Order>2</Order>
+            <ResultSetName>Products</ResultSetName>
+            <UseResultSet>FileNames.Results</UseResultSet>
+            <FilePath>C:\Temp\Import\[{fileName}].csv</FilePath>
+        </ImportFile>
+    </ImportFiles>
+    
+    <Queries>
+        <Query>
+            <TimeId>1</TimeId>
+            <Order>1</Order>
+            <ResultSetName>FileNames</ResultSetName>
+            <Query>
+                <![CDATA[
+                    SELECT 'kasten' AS fileName
+                    UNION ALL
+                    SELECT 'lampen' AS fileName
+                    UNION ALL
+                    SELECT 'bedden' AS fileName
+                ]]>
+            </Query>
+        </Query>
+    	
+        <Query>
+            <TimeId>1</TimeId>
+            <Order>3</Order>
+            <UseResultSet>Products.Results</UseResultSet>
+            <OnlyWithSuccessState>Products[0],True</OnlyWithSuccessState>
+            <Query>
+                <![CDATA[
+                    INSERT IGNORE INTO products (id, name, description, price)
+                    VALUES ([{Results[j].Id}], [{Results[j].Name}], [{Results[j].Description}], [{Results[j].Price}]))
+                ]]>
+            </Query>
+        </Query>
+    </Queries>
+</Configuration>
+```
