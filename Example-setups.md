@@ -389,3 +389,91 @@ In this example all values are taken from the query, if for example the "changef
     </GenerateFile>
 </Configuration>
 ```
+
+# API request with forced index (example: send orders to API)
+A configuration that runs every 5 minutes. First, the orders are retrieved from the database. Next, per order the corresponding order lines are retrieved. Finally, an API request is made per order in which the information of the order with corresponding order lines is forwarded.
+
+The HttpApi is output per result in the result set 'Orders'. In the first body part, the Order is used at index `i`, it is replaced by the index of the HttpApi. The second body part is executed per result in 'OrderLines', because `ForceIndex` is set to `true` the index of the HttpApi is used to use only the results of that index. In this example `Results` contains an array `Results` with the rows from the query, here index `j` can be used to go through the different order lines.
+
+```
+<Configuration>
+    <ServiceName>Send orders</ServiceName>
+    <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
+	
+    <LogSettings>
+        <LogRunBody>false</LogRunBody>
+    </LogSettings>
+	
+    <RunSchemes>
+        <RunScheme>
+            <Type>Continuous</Type>
+            <TimeId>1</TimeId>
+            <Delay>00:05:00</Delay>
+        </RunScheme>
+    </RunSchemes>
+	
+    <Queries>
+        <Query>
+            <TimeId>1</TimeId>
+            <Order>1</Order>
+            <ResultSetName>Orders</ResultSetName>
+            <Query>
+                <![CDATA[
+                    SELECT 1 AS orderId, "Mark" AS customer
+                    UNION
+                    SELECT 2 AS orderId, "Alex" AS customer;
+                ]]>
+            </Query>
+        </Query>
+		
+        <Query>
+            <TimeId>1</TimeId>
+            <Order>2</Order>
+            <ResultSetName>OrderLines</ResultSetName>
+            <UseResultSet>Orders.Results</UseResultSet>
+            <Query>
+                <![CDATA[
+                    SELECT CONCAT([{orderId}], '_', 1) AS orderLine, 'Product1' AS product
+                    UNION
+                    SELECT CONCAT([{orderId}], '_', 2) AS orderLine, 'Product2' AS product
+                    UNION
+                    SELECT CONCAT([{orderId}], '_', 3) AS orderLine, 'Product3' AS product
+                ]]>
+            </Query>
+        </Query>
+    </Queries>
+	
+    <HttpApis>
+        <HttpApi>
+            <TimeId>1</TimeId>
+            <Order>3</Order>
+            <Url>https://localhost:44306/api/Test/orders</Url>
+            <Method>Post</Method>
+            <SingleRequest>false</SingleRequest>
+            <UseResultSet>Orders.Results</UseResultSet>
+			
+            <Body>
+                <ContentType>application/json</ContentType>
+                <BodyParts>
+                    <BodyPart>
+                        <Text>{"OrderId": "[{orderId}]", "Customer": "[{customer}]", "OrderLines":</Text>
+                        <UseResultSet>Orders.Results[i]</UseResultSet>
+                    </BodyPart>
+					
+                    <BodyPart>
+                        <Text>{"OrderLineId": "[{Results[j].orderLine}]", "Product": "[{Results[j].product}]"}</Text>
+                        <SingleItem>false</SingleItem>
+                        <UseResultSet>OrderLines.Results</UseResultSet>
+                        <ForceIndex>true</ForceIndex>
+                        <SingleItem>false</SingleItem>
+                    </BodyPart>
+
+                    <BodyPart>
+                        <Text>}</Text>
+                    </BodyPart>
+                </BodyParts>
+            </Body>
+        </HttpApi>
+    </HttpApis>
+</Configuration>
+```
