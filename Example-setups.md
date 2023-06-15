@@ -192,3 +192,200 @@ A configuration that uses a query to retrieve multi-page information from an API
 </Configuration>
 ```
 
+# File/Sitemap generation
+## Single sitemap
+A configuration that builds the sitemap for a website every midnight. In this example, a query is run for all URLs. Then a file is generated with 3 body parts. The first one is the opening of the XML, the second is a collection of the text for each result in the previous query (the url's), and third is the closing part of the XML.
+
+In this example all values are extracted from the query, if for example the "changefreq" or "priority" is the same for every page this can be done directly in the body part and does not need to be done dynamically.
+
+```
+<Configuration>
+    <ServiceName>Simple sitemap</ServiceName>
+    <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User  Variables=True;CharSet=utf8mb4</ConnectionString>
+    
+    <LogSettings>
+        <LogRunBody>false</LogRunBody>
+    </LogSettings>
+    
+    <RunScheme>
+        <Type>Daily</Type>
+        <TimeId>1</TimeId>
+        <Delay>00:00:00</Delay>
+    </RunScheme>
+
+    <Query>
+        <TimeId>1</TimeId>
+        <Order>1</Order>
+        <ResultSetName>Sitemap</ResultSetName>
+        <Query>
+            <![CDATA[
+            SELECT 'https://test.test/' AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+            UNION ALL
+            SELECT 'https://test.test/about/' AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+            UNION ALL
+            SELECT 'https://test.test/docs/' AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+            ]]>
+        </Query>
+    </Query>
+
+    <GenerateFile>
+        <TimeId>1</TimeId>
+        <Order>2</Order>
+        <FileLocation>C:/temp/</FileLocation>
+        <FileName>sitemap.xml</FileName>
+        <Body>
+            <ContentType>application/xml</ContentType>
+            <BodyParts>
+                <BodyPart>
+                    <Text>
+                        <![CDATA[<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+                        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                        ]]>
+                    </Text>
+                </BodyPart>
+			
+                <BodyPart>
+                    <Text>
+                        <![CDATA[<url xnkbs="">
+                        <loc>[{url}]</loc>
+                        <lastmod>[{lastModified}]</lastmod>
+                        <changefreq>[{changeFrequency}]</changefreq>
+                        <priority>[{priority}]</priority>
+                        </url>
+                        ]]>
+                    </Text>
+                    <SingleItem>false</SingleItem>
+                    <UseResultSet>Sitemap.Results</UseResultSet>
+                </BodyPart>
+				
+                <BodyPart>
+                    <Text><![CDATA[</urlset>]]></Text>
+                </BodyPart>
+            </BodyParts>
+        </Body>
+    </GenerateFile>
+</Configuration>
+```
+
+## Sitemap per language (multiple documents)
+A configuration that builds the sitemap every night for a website divided into multiple languages. In this example, a query is run for all languages and language codes. It then generates the corresponding URLs for each result. Then a sitemap document is created for each language with a dynamic name where in the body the second body part incorporates the URLs of the corresponding results. Finally, a sitemap is generated that refers to the different language specific sitemaps.
+
+In this example all values are taken from the query, if for example the "changefreq" or "priority" is the same for each page this can be done directly in the body part and does not need to be done dynamically.
+```
+<Configuration>
+    <ServiceName>Simple sitemap</ServiceName>
+    <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
+    
+    <LogSettings>
+        <LogRunBody>false</LogRunBody>
+    </LogSettings>
+    
+    <RunScheme>
+        <Type>Daily</Type>
+        <TimeId>1</TimeId>
+        <Delay>00:00:00</Delay>
+    </RunScheme>
+
+    <Query>
+        <TimeId>1</TimeId>
+        <Order>1</Order>
+        <ResultSetName>Sitemaps</ResultSetName>
+        <Query>
+            <![CDATA[
+                SELECT 'nl' AS `language`, 'nl-nl' AS languageCode
+                UNION ALL
+                SELECT 'en' AS `language`, 'us-en' AS languageCode
+            ]]>
+        </Query>
+    </Query>
+	
+    <Query>
+        <TimeId>1</TimeId>
+        <Order>2</Order>
+        <ResultSetName>SitemapMultipleLanguages</ResultSetName>
+        <UseResultSet>Sitemaps.Results</UseResultSet>
+        <Query>
+            <![CDATA[
+                SELECT CONCAT('https://test.test/', [{languageCode}], '/') AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+                UNION ALL
+                SELECT CONCAT('https://test.test/', [{languageCode}], '/about/') AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+                UNION ALL
+                SELECT CONCAT('https://test.test/', [{languageCode}], '/docs/') AS url, DATE_FORMAT(NOW(), '%Y-%m-%d') AS lastModified, 'daily' AS changeFrequency, '1.0' AS priority
+            ]]>
+        </Query>
+    </Query>
+
+    <GenerateFile>
+        <TimeId>1</TimeId>
+        <Order>3</Order>
+        <UseResultSet>Sitemaps.Results</UseResultSet>
+        <FileLocation>C:/temp/</FileLocation>
+        <FileName>sitemap_[{language}].xml</FileName>
+        <SingleFile>false</SingleFile>
+        <Body>
+            <ContentType>application/xml</ContentType>
+            <BodyParts>
+                <BodyPart>
+                    <Text>
+                        <![CDATA[<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+                        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                        ]]>
+                    </Text>
+                </BodyPart>
+			
+                <BodyPart>
+                    <Text>
+                        <![CDATA[	<url xnkbs="">
+                        <loc>[{Results[j].url}]</loc>
+                        <lastmod>[{Results[j].lastModified}]</lastmod>
+                        <changefreq>[{Results[j].changeFrequency}]</changefreq>
+                        <priority>[{Results[j].priority}]</priority>
+                        </url>
+                        ]]>
+                    </Text>
+                    <SingleItem>false</SingleItem>
+                    <UseResultSet>SitemapMultipleLanguages.Results</UseResultSet>
+                    <ForceIndex>true</ForceIndex>
+                </BodyPart>
+				
+                <BodyPart>
+                    <Text><![CDATA[</urlset>]]></Text>
+                </BodyPart>
+            </BodyParts>
+        </Body>
+    </GenerateFile>
+	
+    <GenerateFile>
+        <TimeId>1</TimeId>
+        <Order>4</Order>
+        <FileLocation>C:/temp/</FileLocation>
+        <FileName>sitemap.xml</FileName>
+        <Body>
+            <ContentType>application/xml</ContentType>
+            <BodyParts>
+                <BodyPart>
+                    <Text>
+                        <![CDATA[<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+                        ]]>
+                    </Text>
+                </BodyPart>
+			
+                <BodyPart>
+                    <Text>
+                        <![CDATA[	<sitemap>
+                        <loc>https://test.test/sitemap_[{language}].xml</loc>
+                        </sitemap>
+                        ]]>
+                    </Text>
+                    <SingleItem>false</SingleItem>
+                    <UseResultSet>Sitemaps.Results</UseResultSet>
+                </BodyPart>
+				
+                <BodyPart>
+                    <Text><![CDATA[</sitemapindex>]]></Text>
+                </BodyPart>
+            </BodyParts>
+        </Body>
+    </GenerateFile>
+</Configuration>
+```
