@@ -55,3 +55,32 @@ An "action type" is a specific type of action that the WTS can perform when exec
 9. Add both arrays to the `actionSets` within `ConfigurationsService` in the `GetAllActionsFromConfiguration` method, this will add the new action types to be executed.
 10. Add a case for the model from step 3 to `ActionsServiceFactory` with the interface from step 4, this allows the appropriate service for the action to be loaded.
 11. Write documentation for the new action type in the "Settings" wiki, use the same structure as the other documents. And add it to the fields of the Configuration.
+
+# Logging
+Logging within the WTS is done using the `LogHelper` to keep the way of logging the same and to apply the LogSettings everywhere. The `LogHelper` is a static class with methods for the different log levels.
+
+Within the `LogHelper` the log settings (from the `Appsettings.json` file) are used to determine whether the message may be logged in the desired log level and log scope. An own logger must be provided to find out from which class the log comes.
+
+See [LogLevel Enum (Microsoft.Extensions.Logging)](https://docs.microsoft.com/en-us/dotnet/api/microsoft.extensions.logging.loglevel?view=dotnet-plat-ext-6.0) for more information about Microsoft's log levels.
+
+See Log settings in this Wiki for more information on log scopes.
+
+Examples of logging in the code;
+```
+// Log informatie
+LogHelper.LogInformation(logger, LogScopes.StartAndStop, RunScheme.LogSettings, "Log informatie.");
+
+// Log error
+LogHelper.LogError(logger, LogScopes.RunBody, LogSettings, "Log error");
+
+// Log error via globale log
+LogHelper.Log(logger, LogLevel.Error, LogScopes.RunBody, LogSettings, "Log error");
+```
+
+## Steps for adding a log scope
+1. Add an enum value to `LogScopes`;
+2. Add a property to `LogSettings` to enable or disable logging of the new enum value;
+3. Add a two cases in the `Log` method of the `LogHelper`:
+    1. The first in combination with a `when` statement to determine if the scope may be logged;
+    2. The second to trap when the scope should not be logged;
+4. Expand the documentation of Log settings to include the new scope.
