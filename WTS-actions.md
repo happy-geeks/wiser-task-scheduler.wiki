@@ -213,3 +213,209 @@ Two queries placed in a group, this allows all queries within the group to be co
     </Query>
 </Queries>
 ```
+
+# Generating files
+The `GenerateFile` object describes how the files to be generated and stored on the system. For developers: the Generate Files are loaded into the `GenerateFileModel`.
+
+This chapter describes only the specific properties. See the Actions section for information about the default fields.
+
+## Specific properties of GenerateFile object
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+| FileLocation | yes | Null | The absolute file location where the file should be stored. A result set can be used for dynamic path building. |
+| FileName | yes | Null | The name of the file when it is saved. A result set can be used to dynamically build the name. |
+| SingleFile | no | true | If this is set to `true`, 1 file is generated with the desired information.<br><br>If it is not a single file it must refer to an array in the result set, for each item in that list the request is made with the given information.<br><br>If the body per file needs to be different, a body part can use a different index of a result set. See Body (part) for more information. |
+| Body | yes | Null | The desired content of the file. See section Body (part) for more information. |
+
+## Explanation of the result set
+| Property name | Mandatory |
+| ------ | ------ |
+| FileName | The name of the file that was saved. |
+| FileLocation | The location where the file is stored. |
+| Success | Whether or not the file was generated. |
+
+The above fields are readily available (left). If the `SingleFile` value is `false`, the result set for each file is stored in an array with the key "Results" (right).
+
+![visual_resultset_generatefile](https://github.com/happy-geeks/wiser-task-scheduler/assets/15887825/efe98e08-c2a0-4291-9882-2e7a4c505783)
+
+## Examples
+### Base
+A GenerateFile executed within the run scheme with time ID 1 to save a text file.
+
+```
+<GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>1</Order>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>test.txt</FileName>
+    <Body>
+        <ContentType>text/plain</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>Dit is een test bestand!</Text>
+            </BodyPart>
+        </BodyParts>
+    </Body>
+</GenerateFile>
+```
+
+### CSV
+A GenerateFile executed within the run scheme with time ID 1 to store a CSV file containing information from a result set.
+```
+<GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>2</Order>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>sitemap.csv</FileName>
+    <Body>
+        <ContentType>text/csv</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>Location,LastModified,ChangeFrequency,Priority</Text>
+            </BodyPart>
+
+            <BodyPart>
+                <Text>
+                    <![CDATA[[{url}],[{lastModified}],[{changeFrequency}],[{priority}]]]>
+                </Text>
+                <SingleItem>false</SingleItem>
+                <UseResultSet>SitemapSimple.Results</UseResultSet>
+            </BodyPart>
+        </BodyParts>
+    </Body>
+</GenerateFile>
+```
+
+### XML
+A GenerateFile executed within the run scheme with time ID 1 to store an XML file containing information from a result set.
+```
+<GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>2</Order>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>sitemap.xml</FileName>
+    <Body>
+        <ContentType>application/xml</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>
+                    <![CDATA[<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+                    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                    ]]>
+                </Text>
+            </BodyPart>
+
+            <BodyPart>
+                <Text>
+                    <![CDATA[	<url xnkbs="">
+                    <loc>[{url}]</loc>
+                     <lastmod>[{lastModified}]</lastmod>
+                     <changefreq>[{changeFrequency}]</changefreq>
+                     <priority>[{priority}]</priority>
+                    </url>
+                    ]]>
+                </Text>
+                <SingleItem>false</SingleItem>
+                <UseResultSet>Sitemap.Results</UseResultSet>
+            </BodyPart>
+
+            <BodyPart>
+                <Text><![CDATA[</urlset>]]></Text>
+            </BodyPart>
+        </BodyParts>
+    </Body>
+</GenerateFile>
+```
+
+### Multiple Files.
+A GenerateFile executed within the run scheme with time ID 1 to store a sitemap XML file per language where the name and content is different for each file.
+
+Body part one and three define the XML elements for the start and end. Body part two deals with the different results with the index of the GenerateFile action to add within it all the values from an array.
+```
+<GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>3</Order>
+    <UseResultSet>Sitemaps.Results</UseResultSet>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>sitemap_[{language}].xml</FileName>
+    <SingleFile>false</SingleFile>
+    <Body>
+        <ContentType>application/xml</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>
+                    <![CDATA[<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+                    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+                    ]]>
+                </Text>
+            </BodyPart>
+
+            <BodyPart>
+                <Text>
+                    <![CDATA[	<url xnkbs="">
+                     <loc>[{Results[j].url}]</loc>
+                     <lastmod>[{Results[j].lastModified}]</lastmod>
+                     <changefreq>[{Results[j].changeFrequency}]</changefreq>
+                     <priority>[{Results[j].priority}]</priority>
+                    </url>
+                    ]]>
+                </Text>
+                <SingleItem>false</SingleItem>
+                <UseResultSet>SitemapMultipleLanguages.Results</UseResultSet>
+                <ForceIndex>true</ForceIndex>
+            </BodyPart>
+
+            <BodyPart>
+                <Text><![CDATA[</urlset>]]></Text>
+            </BodyPart>
+         </BodyParts>
+    </Body>
+</GenerateFile>
+```
+
+### Custom logging
+The generate file has its own log settings that are used instead of the log settings of the run scheme with time ID 1.
+```
+<GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>1</Order>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>test.txt</FileName>
+    <Body>
+        <ContentType>text/plain</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>Dit is een test bestand!</Text>
+            </BodyPart>
+        </BodyParts>
+    </Body>
+
+    <LogSettings>
+    </LogSettings>
+</GenerateFile>
+```
+
+### Generate files in a group
+Two generate files placed in a group, this allows all generate files within the group to be collapsed.
+```
+<GenerateFiles>
+    <GenerateFile>
+    <TimeId>1</TimeId>
+    <Order>1</Order>
+    <FileLocation>C:/temp/</FileLocation>
+    <FileName>test.txt</FileName>
+    <Body>
+        <ContentType>text/plain</ContentType>
+        <BodyParts>
+            <BodyPart>
+                <Text>Dit is een test bestand!</Text>
+            </BodyPart>
+        </BodyParts>
+    </Body>
+  </GenerateFile>
+
+    <GenerateFile>
+        ....
+    </GenerateFile>
+</GenerateFiles>
+```
