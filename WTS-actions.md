@@ -419,3 +419,134 @@ Two generate files placed in a group, this allows all generate files within the 
     </GenerateFile>
 </GenerateFiles>
 ```
+
+# Importing files
+The `ImportFile` actions describe the files to be imported. For developers: the Import Files are loaded into the `ImportFileModel`.
+
+This chapter describes only the specific properties. See the Actions section for information about the default fields.
+
+## Specific properties of ImportFile object
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+| FilePath| yes | Null | The absolute location of the file, including name and extension. Can use a result set for dynamic path building. |
+| Separator| no| , (comma) | The separator character used for the columns. The value can be a string, \t (as in tab) is supported by the WTS. |
+| HasFieldNames | no | true | If the file has field names, they are added to the result set and the file content is read from line 2, the values are then linked to the associated field name.<br><br>When the file has no field names, the file is read in from line 1 and the values linked to the index.<br><br>See section "Result set" for more information. |
+| SingleFile | no | true | Imports 1 file into a result set.<br><br>If it is not a single file it must be referenced to an array in the result set, for each item in that list the file is imported. |
+
+## Explanation of the result set
+The result set depends on whether the import has field names or not.
+
+**With fieldsnames**
+| Property name | Explaination |
+| ------ | ------ |
+| Succes | Trueor false based on whether the import was successful. When the file does not exist or an exception shows up, false is returned |
+| Fields | An array containing the names of the various fields, in order of how they appear in the file. |
+| Results | An array containing all the values of the file. Per index of the array, the values can be retrieved with the field name. |
+
+The above fields are readily available (left). If the `SingleFile` value is `false`, for each import the result set is stored in an array with the key "Results" (right).
+![fileimport_withfieldnames](https://github.com/happy-geeks/wiser-task-scheduler/assets/15887825/fc1a0542-1c5a-4a72-a0d6-e93ff8a95dd8)
+
+**Without field names**
+| Property name | Explaination |
+| ------ | ------ |
+| Success | True or false based on whether the import succeeded. If the file does not exist or it shows an exception, false is returned. |
+| Results | An array containing all the values of the file. Each index is a collection of columns in which the values can be retrieved with the index. |
+
+De bovenstaande velden zijn direct beschikbaar (links). Als de SingleFile waarde false is wordt voor elke import de result set opgeslagen in een array met de key "Results" (rechts).
+
+![fileimport_without_fieldnames](https://github.com/happy-geeks/wiser-task-scheduler/assets/15887825/1f8e4e9a-04ba-4f21-95f6-d064c7056479)
+
+## Examples
+
+### Basic
+An import file executed within the run scheme with time ID 1 where the file is loaded with column names and split on a comma.
+```
+<ImportFile>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <ResultSetName>ImportedFiled</ResultSetName>
+  <FilePath>C:\Temp\Import\file1.csv</FilePath>
+</ImportFile>
+```
+
+### Custom separator
+An import file executed within the run scheme with time ID 1 where the file is loaded with column names and split on a tab.
+```
+<ImportFile>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <ResultSetName>ImportedFiled</ResultSetName>
+  <FilePath>C:\Temp\Import\file1.csv</FilePath>
+  <Separator>\t</Separator>
+</ImportFile>
+```
+
+### Without field names.
+An import file executed within the run scheme with time ID 1 where the file is loaded without column names and is split on a comma.
+```
+<ImportFile>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <ResultSetName>ImportedFiled</ResultSetName>
+  <FilePath>C:\Temp\Import\file1.csv</FilePath>
+  <HasFieldNames>false</HasFieldNames>
+</ImportFile>
+```
+
+### Importing multiple files.
+An import file that is run per result in the result set of FileNames where the file path is built dynamically.
+```
+<ImportFile>
+  <TimeId>1</TimeId>
+  <Order>2</Order>
+  <ResultSetName>ImportedFiled</ResultSetName>
+  <UseResultSet>FileNames.Results</UseResultSet>
+  <FilePath><![CDATA[C:\Temp\Import\[{fileName}].csv]]></FilePath>
+  <SingleFile>false</SingleFile>
+</ImportFile>
+```
+
+### Custom logging
+The import file has its own log settings that are used instead of the log settings of the run scheme with ID 1.
+```
+<ImportFile>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+
+  <LogSettings>
+  </LogSettings>
+
+  <ResultSetName>ImportedFiles</ResultSetName>
+  <FilePath>C:\Temp\Import\file1.csv</FilePath>
+</ImportFile>
+```
+
+### Import files in a group
+Two import files placed in a group, this allows all import files within the group to be collapsed.
+```
+<ImportFiles>
+  <ImportFile>
+    <TimeId>1</TimeId>
+    <Order>1</Order>
+    <ResultSetName>ImportedFiled</ResultSetName>
+    <FilePath>C:\Temp\Import\file1.csv</FilePath>
+  </ImportFile>
+
+  <ImportFile>
+    ...
+  </ImportFile>
+</ImportFiles>
+```
+
+
+
+
+### 
+
+```
+
+```
+
+| Property name | Explaination |
+| ------ | ------ |
+|  |  |
