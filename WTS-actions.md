@@ -1,4 +1,4 @@
-# **Introduction**
+# Introduction
 The actions in the WTS are de actual returning activity's that will run during the setup RunScheme's. In this document all the different types of actions are described including their setup.
 
 # Executing Queries on a MySQL database
