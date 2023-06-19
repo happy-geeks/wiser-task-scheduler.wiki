@@ -830,14 +830,26 @@ Two HTTP APIs placed in a group, this allows all HTTP APIs within the group to b
 </HttpApis>
 ```
 
+# GenerateCommunication
+The `GenerateCommunication` object describes how communications should be generated and possibly sent directly to recipients (the alternative to sending directly is to use a queue in combination with the `Communication` action, in Wiser the queue is used by the communication module, among others). For developers: the Generate communications are loaded into the `GenerateCommunicationModel`.
 
+This chapter describes only the specific properties. See the Actions chapter for information about the default fields.
 
+## Properties of GenerateCommunication
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+|  |  |  |  |
+|  |  |  |  |
 
 ### 
 
 ```
 
 ```
+
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+|  |  |  |  |
 
 | Property name | Explaination |
 | ------ | ------ |
