@@ -1347,7 +1347,63 @@ Complete configuration where this functionality runs once per minute:
 </Configuration>
 ```
 
+#Clean up the Wiser History table (CleanupWiserHistory)
+The `CleanupWiserHistory` object describes how long an entity's edit history should be preserved in the `WiserHistory` table.
 
+This chapter describes only the specific properties. See the Actions section for information about the default fields.
+
+The cleanup Wiser histories are loaded into the `CleanupWiserHistoryModel`.
+
+## Properties of the CleanupWiserHistory object.
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+| EntityName | yes | Null | The name of the entity whose history is to be deleted. |
+| TimeToStore | yes | Null | How long to keep the history. Value is specified as a TimeSpan and is subtracted from the DatTime.Now at run time. |
+| OptimizeTablesAfterCleanup | no | true | When history is deleted, the table is kept in a list. After performing all actions, the tables in that list are optimized.<br><br>**Note** that when this is set to `false` the tables can still be optimized by other actions where this is set to `true`. |
+
+
+## The result set
+| Property name | Explaination |
+| ------ | ------ |
+| Success | Whether the item cleanup was successful or not. |
+| EntityName | The name of the entity whose history has been cleansed. |
+| CleanupDate | The date and time from when the history was to be cleaned up. (Note that this is not the time when the action itself was performed). |
+| HistoryRowsDeleted | The number of lines deleted from the database. |
+
+![CleanupWiserHistoryResultSet](https://github.com/happy-geeks/wiser-task-scheduler/assets/15887825/fbb241f7-f684-4c61-bfe6-d9ab5df64475)
+
+## Examples
+### Basic
+
+A CleanupWiserHistory executed within the run scheme with time ID 1 deleting the history of entities of type Basketof more than 30 days ago.
+
+```
+<CleanupWiserHistory>
+	<TimeId>1</TimeId>
+	<Order>1</Order>
+	<EntityName>Basket</EntityName>
+	<TimeToStore>7.00:00:00</TimeToStore>
+</CleanupWiserHistory>
+```
+
+### CleanupWiserHistories in and group.
+
+Two cleanup Wiser history actions placed in a group, this allows all cleanup Wiser histories within the group to be collapsed.
+
+```
+<CleanupWiserHistories>
+    <CleanupWiserHistory>
+        <TimeId>1</TimeId>
+        <Order>1</Order>
+        <EntityName>Basket</EntityName>
+        <TimeToStore>7.00:00:00</TimeToStore>
+    </CleanupWiserHistory>
+    
+    <CleanupWiserHistory>
+        ...
+    </CleanupWiserHistory>
+</CleanupWiserHistories>
+```
 
 
 
