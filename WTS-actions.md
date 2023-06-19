@@ -1283,6 +1283,74 @@ Two Wiser imports placed in group, this allows all Wiser imports within the grou
 </WiserImports>
 ```
 
+# Handle generation of Branches created in Wiser (BrancheQueue)
+Allows the queue of branches created in Wiser to be processed. This involves creating new branches and merging/synchronizing existing branches to the main branch.
+
+In Wiser, a user can indicate that they want to create a new branch, or merge an existing branch. At that point, some things can be set up, such as which entities should be copied to the new branch and which changes should be copied when merging a branch.
+
+Next, a line is added to the `wiser_branches_queue` table in the original branch's database. This contains what time to start the corresponding action and a JSON object with all the settings chosen in Wiser.
+
+Using the `BranchQueue` function in the WTS, the WTS looks to see if there are any lines in that table where `started_on` is empty and `start_on` is less than or equal to the current date and time. The WTS then handles those lines. After the WTS finishes, a message is sent via Wiser's calendar to the user who requested the action.
+
+## Properties of the BranchQueue object
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+| UsernameForManagingBranches | no |  | Creating and deleting databases for the branch requires certain permissions (see section "Database permissions" for more information).<br><br>This is created because with normal database users we usually do not want the rights for creating and deleting a database. In this way, a user can be created that is only used for this specific action in the WTS. |
+| PasswordForManagingBranches | no |  | See explanation above, only this is then the password of that user.<br><br>Note: preferably use variables from the secret file in this so you don't have passwords directly in the XML content of the action! |
+
+## Database permissions
+Using the branch functionality requires a user in the database who has the following permissions at the server level:
+
+* Alter
+* Alter routine
+* Create
+* Create routine
+* Create temporary tables
+* Create view
+* Delete
+* Drop
+* Event
+* Index
+* Insert
+* Lock tables
+* Select
+* Show databases
+* Show view
+* Trigger
+* Update
+
+## Example
+Complete configuration where this functionality runs once per minute:
+```
+<Configuration>
+	<ServiceName>Process branch queue</ServiceName>
+    <ConnectionString>abc</ConnectionString>
+    
+    <LogSettings>
+    	<LogRunBody>false</LogRunBody>
+    </LogSettings>
+    
+    <RunSchemes>
+    	<RunScheme>
+        	<Type>Continuous</Type>
+            <TimeId>1</TimeId>
+            <Delay>00:01:00</Delay>
+         </RunScheme>
+    </RunSchemes>
+    
+    <BranchQueue>
+		<TimeId>1</TimeId>
+		<Order>1</Order>
+		<UsernameForDeletingBranches>user</UsernameForDeletingBranches>
+		<PasswordForDeletingBranches>password</PasswordForDeletingBranches>
+	</BranchQueue>
+</Configuration>
+```
+
+
+
+
+
 ------------------------------------------------------
 
 
