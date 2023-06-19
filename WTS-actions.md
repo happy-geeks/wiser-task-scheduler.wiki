@@ -1405,6 +1405,163 @@ Two cleanup Wiser history actions placed in a group, this allows all cleanup Wis
 </CleanupWiserHistories>
 ```
 
+# Remove obsolete items from the databse (CleanupItem)
+The Cleanup Items describe the Wiser items to be cleaned up in the database. For developers, the Cleanup Items are loaded into the `CleanupItemModel`.
+
+This chapter describes only the specific properties. See the Actions section for information about the default fields.
+
+## Properties of the CleanupItem object
+| Property name | Mandatory | Default value | Explaination |
+| ------ | ------ | ------ | ------ |
+| EntityName | yes| Null | The name of the entity whose items are to be cleaned up. |
+| TimeToStore | yes | Null | How long the item should be kept. Value is specified as a `TimeSpan` and is subtracted from the `DateTime.Now` at run time. |
+| SinceLastChange | no || false | Or the TimeToStore is based on last change. By default, it looks at the created date. |
+| ConnectionString | no | Null | A connection string can be specified to indicate which database to clean up. When left blank, the connection string from the configuration is used. |
+| SaveHistory | no | true | Whether the history should be kept of cleaning in `wiser_history`. |
+| OnlyWhenNotConnectedItem | no | false | The item is cleaned up only when the item has no `parent_id` and does not appear in `wiser_itemlink` as `item_id`. Can be combined with `OnlyWhenNotDestinationItem`. Works with dedicated item as well as the itemlink tables. |
+| OnlyWhenNotDestinationItem | no | false | Item is cleaned up only if the item is not set to other items as `parent_id` and does not appear in `wiser_itemlink` as `destination_id`. Can be combined with `OnlyWhenNotConnectedItem`. Works with dedicated item and itemlink tables. |
+| OptimizeTablesAfterCleanup | no | true | When items are deleted, all affected tables (including prefix tables) are kept in a list. After performing all actions, the tables in that list are optimized.<br><br>**Note** that when this is set to false the tables can still be tracked by other actions where this is set to true. |
+
+## The result set
+| Property name | Explaination |
+| ------ | ------ |
+| Success | Whether the item cleanup was successful or not. |
+| EntityName | The name/title of the entity that has been cleaned up. |
+| CleanupDate | The date and time from when the items were to be cleaned up. (Note that this is not the time when the action itself was performed). |
+| ItemsToCleanup | The amount of items found to clean up, this does not include any links and sub-items that have been cleaned up. |
+| DeleteAction | The method of cleanup that was set at the time of execution. |
+
+The above fields are immediately available.
+![CleanupItemResultSet](https://github.com/happy-geeks/wiser-task-scheduler/assets/15887825/f56ddd4b-639f-4ec5-9b86-142fabba9d21)
+
+## Examples
+### Basic
+
+A CleanupItem that is executed within the run scheme with time ID 1 cleaning up all shopping baskets created more than 7 days ago.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+</CleanupItem>
+```
+
+### Cleanup as of last modified time.
+
+A CleanupItem executed within the run scheme with time ID 1 involving all shopping baskets that have not been edited in the past 7 days.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+  <SinceLastChange>true</SinceLastChange>
+</CleanupItem>
+```
+
+### Cleanup when no parent and not listed as item_id in item link
+
+A CleanupItem executed within the run scheme with time ID 1 where all baskets created more than 7 days ago are cleaned up when the basket has no parent and is not listed as item_id in wiser_itemlink.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+  <OnlyWhenNotConnectedItem>true</OnlyWhenNotConnectedItem>
+</CleanupItem>
+```
+
+### Cleanup when not parent and not as destination_id in item link
+
+A CleanupItem executed within the run scheme with time ID 1 that cleans up all baskets created more than 7 days ago when no items refer to the basket as parent and the basket is not listed as destination_id in wiser_itemlink.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+  <OnlyWhenNotDestinationItem>true</OnlyWhenNotDestinationItem>
+</CleanupItem>
+```
+
+### Cleanup when no relationships
+
+A CleanupItem executed within the run scheme with time ID 1 that cleans up all baskets created more than 7 days ago when they have no parent, no other items refer to the basket as parent and the basket is not listed as item_id or destination_id in wiser_itemlink.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+  <OnlyWhenNotConnectedItem>true</OnlyWhenNotConnectedItem>
+  <OnlyWhenNotDestinationItem>true</OnlyWhenNotDestinationItem>
+</CleanupItem>
+```
+
+### Custom connection string.
+
+Two CleanupItems executed within the run scheme with time ID 1 where all shopping baskets created more than 7 days ago are cleaned up. Where the action at order 1 uses the configuration's connection string and the action at order 2 uses a custom connection string.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+</CleanupItem>
+
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>2</Order>
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+  <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
+</CleanupItem>
+```
+
+### Custom logging
+
+The cleanup item has its own log settings that are used instead of the log settings of the run scheme with time ID 1.
+
+```
+<CleanupItem>
+  <TimeId>1</TimeId>
+  <Order>1</Order>
+
+  <LogSettings>
+  </LogSettings>
+
+  <EntityName>Basket</EntityName>
+  <TimeToStore>7:00:00:00</TimeToStore>
+</CleanupItem>
+```
+
+### Cleanup items within a group
+
+Two cleanup items placed in a group, this allows all cleanup items within the group to be collapsed.
+
+```
+<CleanupItems>
+  <CleanupItem>
+    <TimeId>1</TimeId>
+    <Order>1</Order>
+    <EntityName>Basket</EntityName>
+    <TimeToStore>7:00:00:00</TimeToStore>
+  </CleanupItem>
+
+  <CleanupItem>
+    ...
+  </CleanupItem>
+</CleanupItems>
+```
+
 
 
 ------------------------------------------------------
