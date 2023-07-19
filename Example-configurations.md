@@ -1,7 +1,7 @@
 # Base configuration
 The basic construction of a configuration. In this example, two runschemes are present with the first running every hour and the second running every Monday.
 
-``` 
+```xml
 <Configuration>
     <ServiceName>Example service</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -62,7 +62,7 @@ The basic construction of a configuration. In this example, two runschemes are p
 # Configuration with result sets
 A configuration that uses result sets to share information between different actions. This example retrieves the IDs of products that are almost out of stock and then sends them via an HTTP Post Request.
 
-```
+```xml
 <Configuration>
     <ServiceName>Example service</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -133,7 +133,7 @@ A configuration that uses result sets to share information between different act
 # Configuration with retrieval of products under categories
 A configuration that uses a query to retrieve multi-page information from an API and stores the results in the database. As you can see, the 'order' property determines the order of actions to be performed.
 
-```
+```xml
 <Configuration>
     <ServiceName>Example service</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -198,7 +198,7 @@ A configuration that builds the sitemap for a website every midnight. In this ex
 
 In this example all values are extracted from the query, if for example the "changefreq" or "priority" is the same for every page this can be done directly in the body part and does not need to be done dynamically.
 
-```
+```xml
 <Configuration>
     <ServiceName>Simple sitemap</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User  Variables=True;CharSet=utf8mb4</ConnectionString>
