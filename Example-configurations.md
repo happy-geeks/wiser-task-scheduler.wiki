@@ -271,7 +271,7 @@ In this example all values are extracted from the query, if for example the "cha
 A configuration that builds the sitemap every night for a website divided into multiple languages. In this example, a query is run for all languages and language codes. It then generates the corresponding URLs for each result. Then a sitemap document is created for each language with a dynamic name where in the body the second body part incorporates the URLs of the corresponding results. Finally, a sitemap is generated that refers to the different language specific sitemaps.
 
 In this example all values are taken from the query, if for example the "changefreq" or "priority" is the same for each page this can be done directly in the body part and does not need to be done dynamically.
-```
+```xml
 <Configuration>
     <ServiceName>Simple sitemap</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -395,7 +395,7 @@ A configuration that runs every 5 minutes. First, the orders are retrieved from 
 
 The HttpApi is output per result in the result set 'Orders'. In the first body part, the Order is used at index `i`, it is replaced by the index of the HttpApi. The second body part is executed per result in 'OrderLines', because `ForceIndex` is set to `true` the index of the HttpApi is used to use only the results of that index. In this example `Results` contains an array `Results` with the rows from the query, here index `j` can be used to go through the different order lines.
 
-```
+```xml
 <Configuration>
     <ServiceName>Send orders</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -482,7 +482,7 @@ The HttpApi is output per result in the result set 'Orders'. In the first body p
 ## Single file
 A configuration that imports products from a file every night and writes them to the database if the import was successful.
 
-```
+```xml
 <Configuration>
     <ServiceName>Importeer producten</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
@@ -528,7 +528,7 @@ A configuration that imports products from a file every night and writes them to
 ## Multiple files
 A configuration that imports multiple files each night and writes each file to the database if the first import was successful.
 
-```
+```xml
 <Configuration>
     <ServiceName>Importeer producten</ServiceName>
     <ConnectionString>server=host;port=port;uid=username;pwd=password;database=db;pooling=false;Allow User Variables=True;CharSet=utf8mb4</ConnectionString>
